@@ -337,29 +337,18 @@
 			<td colspan="10" align="left" style="border-top:1px solid gray;border-right:1px solid gray;  border-left:1px solid gray; border-bottom:0px solid gray; font-style: italic; height:25px !important;">&nbsp;Prepared by:</td>		
 		</tr>
 		<tr style="font-size:10px;">
-		
-			<td colspan="10" align="center" style="border-bottom:1px solid gray;border-right:1px solid gray;  border-left:1px solid gray;z-index: 2;height:80px;">
-			
-				<div style="
-					position: absolute;
-					bottom: 60px;              /* adjust vertical position inside the yellow box */
-					left: 50%;
-					transform: translateX(-50%);
-					width: 100px;             /* adjust width */
-					height: 70px;             /* adjust height */
-					background-image: url('data:image/jpeg;base64,{{$user_data->user_signature}}');
-					background-repeat: no-repeat;
-					background-size: contain;
-					z-index: 1;
-					opacity: 1;             optional: watermark effect 
-					pointer-events: none;
-					"></div>
-				<div style="position: relative; z-index: 2; text-decoration:underline;">
-					&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;{{$user_data->user_real_name}}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+			<td colspan="10" align="center" style="border-bottom:1px solid gray;border-right:1px solid gray;border-left:1px solid gray;height:80px;vertical-align:middle;padding:3px 6px;">
+				@if(!empty($user_data->user_signature))
+				<div style="height:40px;line-height:40px;text-align:center;">
+					<img src="data:image/jpeg;base64,{{$user_data->user_signature}}" alt="" style="height:36px;width:auto;max-width:120px;vertical-align:middle;">
 				</div>
-					<br>
-					{{$user_data->user_job_title}}
-			
+				@else
+				<div style="height:40px;"></div>
+				@endif
+				<div style="line-height:12px;text-decoration:underline;">{{$user_data->user_real_name}}</div>
+				@if(!empty($user_data->user_job_title))
+				<div style="line-height:12px;">{{$user_data->user_job_title}}</div>
+				@endif
 			</td>	
 				
 		</tr>
