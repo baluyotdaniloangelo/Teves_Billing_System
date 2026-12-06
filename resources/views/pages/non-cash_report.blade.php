@@ -72,7 +72,7 @@
                                     <th>Date</th>
                                     <th>Branch</th>
                                     <th>Shift</th>
-                                    <th>Station In Charge</th>
+                                    <th>Cashier</th>
                                     <th>Payment Type</th>
                                     <th>Name</th>
                                     <th>Number</th>
@@ -143,7 +143,7 @@
                                     <th>Date</th>
                                     <th>Branch</th>
                                     <th>Shift</th>
-                                    <th>Station In Charge</th>
+                                    <th>Cashier</th>
                                     <th>Amount</th>
                                 </tr>
                             </thead>

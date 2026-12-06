@@ -104,7 +104,7 @@ class CashReportController extends Controller
 				);
 			}
 
-			return view("pages.non-cash_report", compact('data','title','teves_branch', 'cashDepositCanView', 'cashDepositActive', 'cashDepositReport', 'cashDepositPeriod'));
+			return view("pages.cash_report_page.index", compact('data','title','teves_branch', 'cashDepositCanView', 'cashDepositActive', 'cashDepositReport', 'cashDepositPeriod'));
 		
 		}
 	}  	

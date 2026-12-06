@@ -1,32 +1,35 @@
 <section class="cdr" aria-labelledby="cdr-title">
+    @php
+        $cdrPeriod = \Carbon\Carbon::parse($cashDepositPeriod['start_date'])->format('M d, Y') . ' – ' . \Carbon\Carbon::parse($cashDepositPeriod['end_date'])->format('M d, Y');
+        $cdrSelectedBranch = $cashDepositPeriod['branch'] === 'All' ? null : $teves_branch->firstWhere('branch_id', (int) $cashDepositPeriod['branch']);
+        $cdrBranchLabel = $cashDepositPeriod['branch'] === 'All' ? 'All assigned branches' : ($cdrSelectedBranch->branch_code ?? 'Selected branch');
+    @endphp
     <div class="cdr-heading">
         <div>
             <p class="cdr-eyebrow">CASH REPORT / BANK DEPOSITS</p>
             <h2 id="cdr-title">Cash Deposit Report</h2>
             <p>Compare the Fuel and LPG cashier cash counts with deposits recorded for the same period.</p>
         </div>
-        @if($cashDepositReport)
-            <button type="button" class="btn cdr-print" onclick="window.print()"><i class="bi bi-printer" aria-hidden="true"></i> Print report</button>
-        @endif
+        <div class="cdr-heading-actions">
+            @if($cashDepositReport)
+                <button type="button" class="btn cdr-print" onclick="window.print()"><i class="bi bi-printer" aria-hidden="true"></i> Print report</button>
+            @endif
+            <button type="button" class="btn cdr-filter-trigger" data-bs-toggle="modal" data-bs-target="#CashDepositReportModal"><i class="bi bi-sliders" aria-hidden="true"></i> Change filters</button>
+        </div>
     </div>
 
-    <form class="cdr-filters" method="get" action="{{ route('cash_report_page') }}">
-        <input type="hidden" name="tab" value="cash-deposits">
-        <div><label for="cdr-start">From</label><input class="form-control" type="date" id="cdr-start" name="start_date" value="{{ $cashDepositPeriod['start_date'] }}" required></div>
-        <div><label for="cdr-end">To</label><input class="form-control" type="date" id="cdr-end" name="end_date" min="{{ $cashDepositPeriod['start_date'] }}" value="{{ $cashDepositPeriod['end_date'] }}" required></div>
-        <div><label for="cdr-branch">Site branch</label><select class="form-select" id="cdr-branch" name="branch"><option value="All">All assigned branches</option>@foreach($teves_branch as $branch)<option value="{{ $branch->branch_id }}" @if((string) $cashDepositPeriod['branch'] === (string) $branch->branch_id) selected @endif>{{ $branch->branch_code }} · {{ $branch->branch_name }}</option>@endforeach</select></div>
-        <button type="submit" class="btn cdr-generate"><i class="bi bi-funnel" aria-hidden="true"></i> Generate report</button>
-    </form>
+    <div class="cdr-filter-summary">
+        <div><span>Report period</span><strong>{{ $cdrPeriod }}</strong></div>
+        <div><span>Branch</span><strong>{{ $cdrBranchLabel }}</strong></div>
+        <div><span>Cash on-hand sources</span><strong>Fuel + LPG</strong></div>
+    </div>
 
     @if($cashDepositReport)
-        @php
-            $cdrPeriod = \Carbon\Carbon::parse($cashDepositPeriod['start_date'])->format('M d, Y') . ' – ' . \Carbon\Carbon::parse($cashDepositPeriod['end_date'])->format('M d, Y');
-        @endphp
-        <div class="cdr-period">Cashier report and deposit dates: <strong>{{ $cdrPeriod }}</strong></div>
         <div class="cdr-stats">
             <article><span>Total Cash On-Hand</span><strong>₱{{ number_format($cashDepositReport['totals']['on_hand'], 2) }}</strong><small>Fuel ₱{{ number_format($cashDepositReport['totals']['fuel'], 2) }} · LPG ₱{{ number_format($cashDepositReport['totals']['lpg'], 2) }}</small></article>
             <article><span>Total Cash Deposited</span><strong>₱{{ number_format($cashDepositReport['totals']['deposited'], 2) }}</strong><small>Across recorded bank accounts</small></article>
             <article><span>Variance</span><strong class="{{ $cashDepositReport['totals']['variance'] < 0 ? 'cdr-negative' : '' }}">₱{{ number_format($cashDepositReport['totals']['variance'], 2) }}</strong><small>Deposited minus Cash On-Hand</small></article>
+            <article><span>Branches Covered</span><strong>{{ number_format($cashDepositReport['rows']->count()) }}</strong><small>With cash activity in this period</small></article>
         </div>
 
         @if($cashDepositReport['unassigned'] && $cashDepositReport['unassigned']->entry_count > 0)

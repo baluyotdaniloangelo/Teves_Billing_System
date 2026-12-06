@@ -1,10 +1,17 @@
 .cdr { padding: 12px 14px 26px; color: #172e33; }
 .cdr-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; margin: 4px 0 22px; }
+.cdr-heading-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
 .cdr-heading h2 { margin: 0 0 4px; font-size: clamp(23px, 3vw, 31px); font-weight: 750; }
 .cdr-heading p { margin: 0; color: #65767a; font-size: 13px; }
 .cdr-heading .cdr-eyebrow { margin-bottom: 5px; color: #e46c42; font-size: 10px; font-weight: 700; letter-spacing: .16em; }
 .cdr-print { border: 1px solid #ccd8d2; background: white; color: #172e33; white-space: nowrap; }
 .cdr-print:hover { background: #f3f7f3; }
+.cdr-filter-trigger { border:1px solid #172e33; background:#172e33; color:#fff; white-space:nowrap; }
+.cdr-filter-trigger:hover { border-color:#284b50; background:#284b50; color:#fff; }
+.cdr-filter-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; padding:14px 16px; margin-bottom:16px; border:1px solid #e2e9df; border-radius:9px; background:#f6f8f4; }
+.cdr-filter-summary span,.cdr-filter-summary strong { display:block; }
+.cdr-filter-summary span { margin-bottom:5px; color:#748487; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; }
+.cdr-filter-summary strong { color:#263e40; font-size:12px; }
 .cdr-filters { display: grid; grid-template-columns: minmax(140px, 1fr) minmax(140px, 1fr) minmax(210px, 1.5fr) auto; gap: 12px; align-items: end; padding: 17px; margin-bottom: 20px; background: #f6f8f4; border: 1px solid #e2e9df; border-radius: 9px; }
 .cdr-filters label { display: block; margin-bottom: 5px; font-size: 11px; font-weight: 700; color: #65767a; }
 .cdr-filters .form-control, .cdr-filters .form-select { background-color: white; }
@@ -12,7 +19,7 @@
 .cdr-generate:hover { background: #284b50; color: white; }
 .cdr-period { margin-bottom: 12px; font-size: 12px; color: #65767a; }
 .cdr-period strong { color: #172e33; }
-.cdr-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+.cdr-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
 .cdr-stats article { min-width: 0; padding: 18px; border: 1px solid #e1e8de; border-radius: 9px; background: #fff; }
 .cdr-stats span, .cdr-stats small { display: block; color: #6b7d80; font-size: 11px; }
 .cdr-stats strong { display: block; margin: 5px 0; font-size: clamp(20px, 2.4vw, 26px); }
@@ -31,6 +38,6 @@
 .cdr-empty-state h3 { margin: 7px 0 3px; font-size: 17px; color: #172e33; }
 .cdr-empty-state p { margin: 0; font-size: 12px; }
 .cdr-footnote { margin: 11px 0 0; font-size: 11px; color: #6b7d80; }
-@media (max-width: 850px) { .cdr-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cdr-stats { grid-template-columns: 1fr; } }
-@media (max-width: 550px) { .cdr-heading { display: block; } .cdr-print { margin-top: 12px; } .cdr-filters { grid-template-columns: 1fr; } }
-@media print { .cash-report-shell #header, .cash-report-shell #sidebar, .cash-report-shell .nav-tabs, .cash-report-shell .cdr-filters, .cash-report-shell .cdr-print { display: none !important; } .cash-report-shell #main { margin: 0; padding: 0; } .cash-report-shell .card { border: 0; box-shadow: none; } .cash-report-shell .cdr-table-wrap { overflow: visible; } .cash-report-shell .cdr-table { min-width: 0; } }
+@media (max-width: 850px) { .cdr-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cdr-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cdr-filter-summary { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width: 550px) { .cdr-heading { display: block; } .cdr-heading-actions { justify-content:flex-start; margin-top:12px; } .cdr-filters { grid-template-columns: 1fr; } .cdr-stats,.cdr-filter-summary { grid-template-columns:1fr; } }
+@media print { .cash-report-shell #header, .cash-report-shell #sidebar, .cash-report-shell .nav-tabs, .cash-report-shell .cdr-filters, .cash-report-shell .cdr-print, .cash-report-shell .cdr-filter-trigger { display: none !important; } .cash-report-shell #main { margin: 0; padding: 0; } .cash-report-shell .card { border: 0; box-shadow: none; } .cash-report-shell .cdr-table-wrap { overflow: visible; } .cash-report-shell .cdr-table { min-width: 0; } }
