@@ -1050,6 +1050,8 @@ public function save_cashiers_report_PH5(Request $request){
 		$PH3_SUM =  CashiersReportModel_P3::where('teves_cashiers_report_p3.cashiers_report_id', $CashiersReportId)
 		->whereNull('teves_cashiers_report_p3.deleted_at')
         ->sum('order_total_amount');
+		$FuelExpensesTotal = DB::table('teves_cashiers_report_fuel_expenses')
+			->where('cashiers_report_id', $CashiersReportId)->whereNull('deleted_at')->sum('amount');
 		
 		$PH4_SUM =  CashiersReportModel_P4::where('teves_cashiers_report_p4.cashiers_report_id', $CashiersReportId)
         ->sum('amount_p4');
@@ -1112,6 +1114,7 @@ public function save_cashiers_report_PH5(Request $request){
 				'fuel_sales_total' => $PH1_SUM,
 				'other_sales_total' => $PH2_SUM,
 				'miscellaneous_total' => $PH3_SUM,
+					'fuel_expenses_total' => $FuelExpensesTotal,
 				'theoretical_sales' => $PH4_SUM,
 				'cash_on_hand' => $PH5_SUM,
 				'total_check_payment_amount' => $PH8_SUM_check_payment_amount,
@@ -1160,6 +1163,9 @@ public function save_cashiers_report_PH5(Request $request){
 			$sales_credit  = $misc->sales_credit ?? 0;
 			$discount      = $misc->discount ?? 0;
 			$cashout_other = $misc->cashout_other ?? 0;
+			$fuelExpensesTotal = DB::table('teves_cashiers_report_fuel_expenses')
+				->where('cashiers_report_id', $CashiersReportId)->whereNull('deleted_at')->sum('amount');
+			$cashout_other += $fuelExpensesTotal;
 
 			// =========================
 			// PH4 - THEORETICAL SALES (existing)
@@ -1259,6 +1265,7 @@ public function save_cashiers_report_PH5(Request $request){
 				'sales_credit'            => $sales_credit,
 				'discount'                => $discount,
 				'cashout_other'           => $cashout_other,
+					'fuel_expenses_total'    => $fuelExpensesTotal,
 				'theoretical_sales'       => $theoretical_sales,
 				'cash_on_hand'            => $PH5_SUM,
 				'non_cash_payment'        => $non_cash_payment,

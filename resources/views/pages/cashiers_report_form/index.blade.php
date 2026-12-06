@@ -432,6 +432,8 @@
 
                 @include('pages.cashiers_report_form.tabs.withdrawal')
 
+                @include('pages.cashiers_report_form.tabs.cashier_report_fuel_expenses_tab')
+
                 @include('pages.cashiers_report_form.tabs.cashier_report_fuel_collection_report_tab')
 
             </div>
@@ -453,6 +455,8 @@
 	@include('pages.cashiers_report_form.modals.miscellaneous_items_products_modal')
 	@include('pages.cashiers_report_form.modals.dipstick_inventory_modal')
 	@include('pages.cashiers_report_form.modals.non_cash_payment_modal')
+	@include('pages.cashiers_report_form.modals.cashier_report_fuel_expenses_form_modal')
+	@include('pages.cashiers_report_form.modals.cashier_report_fuel_expenses_delete_modal')
 
 	@include('pages.validation.modals.validation_modal')
 
@@ -486,6 +490,7 @@
 @include('pages.validation.scripts.validation_script')
 
 @include('pages.cashiers_report_form.scripts.non_cash_payment_script')
+@include('pages.cashiers_report_form.scripts.cashier_report_fuel_expenses_script')
 
 
 @endsection

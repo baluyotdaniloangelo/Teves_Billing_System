@@ -18,7 +18,7 @@ class UnbilledReportMail extends Mailable
 
     public function build()
     {
-        return $this->subject('Unbilled Client Report')
+        return $this->subject('Unbilled Client Report | ' . now()->format('M d, Y'))
                     ->view('emails.unbilled_report');
     }
 }

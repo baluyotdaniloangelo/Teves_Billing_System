@@ -35,7 +35,7 @@ class ReceivablesController extends Controller
 	}
 
 	/*Load Report Interface*/
-	public function create_recievable(){
+	public function create_recievable(Request $request){
 		
 		
 		if(Session::has('loginID')){
@@ -76,7 +76,30 @@ class ReceivablesController extends Controller
 			$drivers_name = BillingTransactionModel::select('drivers_name')->distinct()->get();
 			$plate_no = BillingTransactionModel::select('plate_no')->distinct()->get();
 		
-			return view("pages.create_recievable_v2", compact('data','title','client_data','drivers_name','plate_no','product_data','teves_branch'));
+			$prefill = null;
+			if ($request->query->has('client_idx') || $request->query->has('branch_id') || $request->query->has('start_date') || $request->query->has('end_date')) {
+				$validated = $request->validate([
+					'client_idx' => ['required', 'integer'],
+					'branch_id' => ['required', 'integer'],
+					'start_date' => ['required', 'date_format:Y-m-d'],
+					'end_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:start_date'],
+				]);
+
+				$selectedBranch = $teves_branch->firstWhere('branch_id', (int) $validated['branch_id']);
+				$selectedClient = ClientModel::find($validated['client_idx']);
+				abort_unless($selectedBranch && $selectedClient, 404);
+
+				$prefill = [
+					'client_idx' => (int) $selectedClient->client_id,
+					'client_name' => $selectedClient->client_name,
+					'branch_id' => (int) $selectedBranch->branch_id,
+					'branch_code' => $selectedBranch->branch_code,
+					'start_date' => $validated['start_date'],
+					'end_date' => $validated['end_date'],
+				];
+			}
+
+			return view("pages.create_recievable_v2", compact('data','title','client_data','drivers_name','plate_no','product_data','teves_branch','prefill'));
 		
 		}
 	
@@ -568,22 +591,22 @@ class ReceivablesController extends Controller
 			/*Added Janu 9, 2025*/
 			$all_branches = $request->all_branches;
 			
-			$receivable_amount = BillingTransactionModel::where('client_idx', $client_idx)
-				->where('order_date', '>=', $start_date)
-                ->where('order_date', '<=', $end_date)
-				->where('receivable_idx', '=', 0)
-				->groupBy('teves_billing_table.client_idx')
-				->sum('order_total_amount');
-					
-			$receivable_total_liter = BillingTransactionModel::where('client_idx', $client_idx)
-				->where('order_date', '>=', $start_date)
-                ->where('order_date', '<=', $end_date)
-                ->where('teves_product_table.product_unit_measurement', '=', 'L')
-				->where('receivable_idx', '=', 0)
+			$pendingBillings = BillingTransactionModel::where('client_idx', $client_idx)
+				->whereBetween('teves_billing_table.order_date', [$start_date, $end_date])
+				->whereNull('teves_billing_table.deleted_at')
+				->where(function ($query) {
+					$query->whereNull('teves_billing_table.receivable_idx')
+						->orWhere('teves_billing_table.receivable_idx', '=', 0);
+				})
+				->when($all_branches !== 'YES', function ($query) use ($request) {
+					$query->where('teves_billing_table.branch_idx', $request->company_header);
+				});
+
+			$receivable_amount = (clone $pendingBillings)->sum('teves_billing_table.order_total_amount');
+			$receivable_total_liter = (clone $pendingBillings)
 				->join('teves_product_table', 'teves_product_table.product_id', '=', 'teves_billing_table.product_idx')
-				->groupBy('teves_billing_table.client_idx')
-				->groupBy('teves_product_table.product_unit_measurement')
-				->sum('order_quantity');
+				->where('teves_product_table.product_unit_measurement', '=', 'L')
+				->sum('teves_billing_table.order_quantity');
 
 			$gross_amount = $receivable_amount;
 			$vatable_sales = $gross_amount / $net_value_percentage;
@@ -626,11 +649,7 @@ class ReceivablesController extends Controller
 			/*Update Billing List Affected by the Receivable*/
 			/*Included branch_idx February 25, 2024*/
 			
-			$billing_update = BillingTransactionModel::where('client_idx', $client_idx)
-				->where('order_date', '>=', $start_date)
-                ->where('order_date', '<=', $end_date)
-				->where('receivable_idx', '=', 0)
-				->update([
+			$billing_update = (clone $pendingBillings)->update([
 					'receivable_idx' => $Receivables->receivable_id]);
 			
 			if($result){

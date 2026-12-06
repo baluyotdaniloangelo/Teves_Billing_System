@@ -400,6 +400,8 @@ function LoadCashiersReportSummary()
                     response.miscellaneous_total
                 ) || 0;
 
+            const fuelExpensesTotal = Number(response.fuel_expenses_total) || 0;
+
 
             const limitlessPayment =
                 Number(
@@ -460,7 +462,8 @@ function LoadCashiersReportSummary()
                     fuelSalesTotal +
                     otherSalesTotal
                 ) -
-                miscellaneousTotal;
+                miscellaneousTotal -
+                fuelExpensesTotal;
 
 
             /*================================================

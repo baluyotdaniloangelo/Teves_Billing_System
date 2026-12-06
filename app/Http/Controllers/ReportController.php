@@ -716,13 +716,17 @@ class ReportController extends Controller
 		$all_branches = $request->all_branches;	
 		
 			$data = BillingTransactionModel::where('client_idx', $client_idx)
+						->whereNull('teves_billing_table.deleted_at')
 						->where(function ($r) use($all_branches,$company_header) {
 							if ($all_branches=='NO') {
 							   $r->where('teves_billing_table.branch_idx', $company_header);
 							}
 						})
 						->whereBetween('teves_billing_table.order_date', ["$start_date", "$end_date"])
-						->where('teves_billing_table.receivable_idx', '=', 0)
+						->where(function ($query) {
+							$query->whereNull('teves_billing_table.receivable_idx')
+								->orWhere('teves_billing_table.receivable_idx', '=', 0);
+						})
 						->join('teves_branch_table', 'teves_branch_table.branch_id', '=', 'teves_billing_table.branch_idx')
 						->join('teves_product_table', 'teves_product_table.product_id', '=', 'teves_billing_table.product_idx')
 						->orderBy('teves_billing_table.order_date', 'asc')
@@ -746,80 +750,32 @@ class ReportController extends Controller
 				
 				->addIndexColumn()				
                 ->addColumn('action', function($row){
-						
-					if($row->receivable_idx==0){
-						
-						$startTimeStamp = strtotime($row->created_at);
-						$endTimeStamp = strtotime(date('y-m-d'));
-						$timeDiff = abs($endTimeStamp - $startTimeStamp);
-						$numberDays = $timeDiff/86400;  // 86400 seconds in one day
-						// and you might want to convert to integer
-						$numberDays = intval($numberDays);
-						
-						$numberHours = $timeDiff/3600;  // 3600 1 hr
-						// and you might want to convert to integer
-						$numberHours = intval($numberHours);
-						
-						if(Session::get('UserType')=="Admin" || Session::get('UserType')=="SUAdmin"){
-							$actionBtn = '
-							<div align="center" class="action_table_menu_site">
-							<a href="#" data-id="'.$row->billing_id.'" class="btn-warning btn-circle btn-sm bi bi-eye-fill btn_icon_table btn_icon_table_edit" id="viewBill"></a>
-							<a href="#" data-id="'.$row->billing_id.'" class="btn-warning btn-circle btn-sm bi bi-pencil-fill btn_icon_table btn_icon_table_edit" id="editBill"></a>
-							<a href="#" data-id="'.$row->billing_id.'" class="btn-danger btn-circle btn-sm bi-trash3-fill btn_icon_table btn_icon_table_delete" id="deleteBill"></a>
-							</div>';
-						}
-						else if(Session::get('UserType')=="Accounting_Staff"){
-							
-							if($numberDays>=1){
-								$actionBtn = '
-								<div align="center" class="action_table_menu_site">
-								<a href="#" data-id="'.$row->billing_id.'" class="btn-warning btn-circle btn-sm bi bi-eye-fill btn_icon_table btn_icon_table_edit" id="viewBill"></a>
-								</div>';
-							}else{
-								$actionBtn = '
-								<div align="center" class="action_table_menu_site">
-								<a href="#" data-id="'.$row->billing_id.'" class="btn-warning btn-circle btn-sm bi bi-eye-fill btn_icon_table btn_icon_table_edit" id="viewBill"></a>
-								<a href="#" data-id="'.$row->billing_id.'" class="btn-warning btn-circle btn-sm bi bi-pencil-fill btn_icon_table btn_icon_table_edit" id="editBill"></a>
-								<a href="#" data-id="'.$row->billing_id.'" class="btn-danger btn-circle btn-sm bi-trash3-fill btn_icon_table btn_icon_table_delete" id="deleteBill"></a>
-								</div>';
-							}
-							
-						}
-						else if(Session::get('UserType')=="Supervisor"){
-							
-								$actionBtn = '
-								<div align="center" class="action_table_menu_site">
-								<a href="#" data-id="'.$row->billing_id.'" class="btn-warning btn-circle btn-sm bi bi-eye-fill btn_icon_table btn_icon_table_edit" id="viewBill"></a>
-								</div>';
-			
-						}
-						else{
-						
-							if($numberHours>=1 || Session::get('loginID')!=$row->created_by_user_idx){
-								$actionBtn = '
-								<div align="center" class="action_table_menu_site">
-								<a href="#" data-id="'.$row->billing_id.'" class="btn-warning btn-circle btn-sm bi bi-eye-fill btn_icon_table btn_icon_table_edit" id="viewBill"></a>
-								</div>';
-							}else{
-								$actionBtn = '
-								<div align="center" class="action_table_menu_site">
-								<a href="#" data-id="'.$row->billing_id.'" class="btn-warning btn-circle btn-sm bi bi-eye-fill btn_icon_table btn_icon_table_edit" id="viewBill"></a>
-								<a href="#" data-id="'.$row->billing_id.'" class="btn-warning btn-circle btn-sm bi bi-pencil-fill btn_icon_table btn_icon_table_edit" id="editBill"></a>
-								<a href="#" data-id="'.$row->billing_id.'" class="btn-danger btn-circle btn-sm bi-trash3-fill btn_icon_table btn_icon_table_delete" id="deleteBill"></a>
-								</div>';
-							}
-
-						}
-
-					}else{
-						
-						$actionBtn = '
-						<div align="center" class="action_table_menu_site">
-						<a href="#" data-id="'.$row->billing_id.'" class="btn-warning btn-circle btn-sm bi bi-eye-fill btn_icon_table btn_icon_table_edit" id="viewBill"></a>
-						</div>';
-					
+					if ($row->receivable_idx != 0 && $row->receivable_idx !== null) {
+						return '';
 					}
-                    return $actionBtn;
+
+					$startTimeStamp = strtotime($row->created_at);
+					$endTimeStamp = strtotime(date('y-m-d'));
+					$timeDiff = abs($endTimeStamp - $startTimeStamp);
+					$numberDays = (int) ($timeDiff / 86400);
+					$numberHours = (int) ($timeDiff / 3600);
+					$userType = Session::get('UserType');
+
+					$canEditDelete = in_array($userType, ['Admin', 'SUAdmin'], true);
+					if ($userType === 'Accounting_Staff') {
+						$canEditDelete = $numberDays < 1;
+					} elseif (!$canEditDelete && $userType !== 'Supervisor') {
+						$canEditDelete = $numberHours < 1 && Session::get('loginID') == $row->created_by_user_idx;
+					}
+
+					if (!$canEditDelete) {
+						return '';
+					}
+
+					return '<div align="center" class="action_table_menu_site">'
+						. '<a href="#" data-id="'.$row->billing_id.'" class="btn-warning btn-circle btn-sm bi bi-pencil-fill btn_icon_table btn_icon_table_edit" id="editBill"></a>'
+						. '<a href="#" data-id="'.$row->billing_id.'" class="btn-danger btn-circle btn-sm bi-trash3-fill btn_icon_table btn_icon_table_delete" id="deleteBill"></a>'
+						. '</div>';
                 })
 				
 				

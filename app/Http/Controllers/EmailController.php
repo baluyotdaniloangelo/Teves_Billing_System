@@ -92,16 +92,32 @@ class EmailController extends Controller
             ORDER BY total_unbilled_amount DESC
         ");
 
-        // ✅ STEP 2: Get valid recipient emails
-        $emails = DB::table('user_tb')
-            ->whereIn('user_type', ['SUAdmin'])
+        // ✅ STEP 2: Resolve recipients from the SUAdmin-managed settings
+        $recipientSetting = DB::table('teves_unbilled_email_settings')->where('setting_id', 1)->first();
+        $audienceMode = $recipientSetting->audience_mode ?? 'roles';
+        $audienceValues = json_decode($recipientSetting->audience_values ?? '["SUAdmin"]', true);
+        $audienceValues = is_array($audienceValues) ? $audienceValues : [];
+
+        $recipientQuery = DB::table('user_tb')
             ->where('user_status', 'Active')
             ->whereNull('deleted_at')
-            ->whereNotNull('user_email_address')
-            ->where('user_email_address', 'like', '%@%') // basic DB filter
-            ->pluck('user_email_address')
+            ->whereNotNull('user_email_address');
+
+        if ($audienceMode === 'roles') {
+            $recipientQuery->whereIn('user_type', $audienceValues);
+        } elseif ($audienceMode === 'users') {
+            $recipientIds = array_values(array_unique(array_filter(array_map('intval', $audienceValues))));
+            if (!$recipientIds) {
+                return response()->json(['error' => 'No valid recipients are selected']);
+            }
+            $recipientQuery->whereIn('user_id', $recipientIds);
+        } elseif ($audienceMode !== 'all') {
+            return response()->json(['error' => 'Unbilled email recipient settings are invalid']);
+        }
+
+        $emails = $recipientQuery->orderBy('user_real_name')->pluck('user_email_address')
             ->filter(function ($email) {
-                return !empty(trim($email)) && filter_var($email, FILTER_VALIDATE_EMAIL);
+                return filter_var(trim((string) $email), FILTER_VALIDATE_EMAIL) !== false;
             })
             ->unique()
             ->values()
@@ -111,18 +127,19 @@ class EmailController extends Controller
             return response()->json(['error' => 'No valid recipients found']);
         }
 
-        // ✅ STEP 3: Send Email (BCC for privacy)
-        Mail::to('main@email.com') // optional main email
+        // ✅ STEP 3: Send Email (keep the rest of the recipient list private)
+        $primaryRecipient = array_shift($emails);
+        Mail::to($primaryRecipient)
             ->bcc($emails)
             ->send(new UnbilledReportMail($data));
 
         return response()->json([
             'success' => 'Unbilled report sent successfully!',
-            'total_recipients' => count($emails)
+            'total_recipients' => count($emails) + 1
         ]);
     }
 
-    /** Send the rolling 30-day sales and collections snapshot to active SUAdmins. */
+    /** Send the rolling 30-day sales and collections snapshot to configured recipients. */
     public function sendSalesCollectionsReport()
     {
         $endDate = now()->toDateString();
@@ -206,19 +223,39 @@ class EmailController extends Controller
             'branches' => $branches,
         ];
 
-        $emails = DB::table('user_tb')
-            ->where('user_type', 'SUAdmin')->where('user_status', 'Active')->whereNull('deleted_at')
-            ->whereNotNull('user_email_address')->where('user_email_address', 'like', '%@%')
-            ->pluck('user_email_address')
+        $recipientSetting = DB::table('teves_sales_collections_email_settings')->where('setting_id', 1)->first();
+        $audienceMode = $recipientSetting->audience_mode ?? 'roles';
+        $audienceValues = json_decode($recipientSetting->audience_values ?? '["SUAdmin"]', true);
+        $audienceValues = is_array($audienceValues) ? $audienceValues : [];
+
+        $recipientQuery = DB::table('user_tb')
+            ->where('user_status', 'Active')->whereNull('deleted_at')
+            ->whereNotNull('user_email_address');
+
+        if ($audienceMode === 'roles') {
+            $recipientQuery->whereIn('user_type', $audienceValues);
+        } elseif ($audienceMode === 'users') {
+            $recipientIds = array_values(array_unique(array_filter(array_map('intval', $audienceValues))));
+            if (!$recipientIds) {
+                \Illuminate\Support\Facades\Log::warning('Sales and collections report skipped: no recipients are selected.');
+                return response()->json(['error' => 'No valid recipients are selected']);
+            }
+            $recipientQuery->whereIn('user_id', $recipientIds);
+        } elseif ($audienceMode !== 'all') {
+            \Illuminate\Support\Facades\Log::warning('Sales and collections report skipped: recipient settings are invalid.');
+            return response()->json(['error' => 'Sales and collections recipient settings are invalid']);
+        }
+
+        $emails = $recipientQuery->orderBy('user_real_name')->pluck('user_email_address')
             ->filter(fn ($email) => !empty(trim($email)) && filter_var($email, FILTER_VALIDATE_EMAIL))
             ->unique()->values();
 
         if ($emails->isEmpty()) {
-            \Illuminate\Support\Facades\Log::warning('Sales and collections report skipped: no active SUAdmin email recipients.');
-            return response()->json(['error' => 'No valid SUAdmin recipients found']);
+            \Illuminate\Support\Facades\Log::warning('Sales and collections report skipped: no valid configured recipients found.');
+            return response()->json(['error' => 'No valid configured recipients found']);
         }
 
-        // Send individually so only SUAdmin accounts receive the report and recipient addresses stay private.
+        // Send individually so recipient addresses stay private.
         foreach ($emails as $email) {
             Mail::to($email)->send(new SalesCollectionsReportMail($report));
         }

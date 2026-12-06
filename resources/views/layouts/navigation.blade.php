@@ -9,6 +9,7 @@
         'purchaseorder' => ['purchaseorder', 'purchase_order_form', 'purchase_order_forms'],
         'cashierReport' => ['cashierReport', 'cashiers_report_form', 'cashiers_report_form_fuel'],
         'cash_deposits' => ['cash_deposits.index'],
+        'collectibles' => ['collectibles.index'],
         'cashierReportLPG' => ['cashierReportLPG', 'cashiers_report_form_lpg'],
         'lpgSettings' => ['lpg.settings.index', 'lpg.settings.update'],
         'lpgStartingAudits' => ['lpg.starting-audits.index', 'lpg.starting-audits.show'],
@@ -55,41 +56,7 @@
             @include('layouts.partials.online_users_shortcut')
         @endif
 
-		<li class="nav-item dropdown">
-
-          <a class="nav-link nav-icon" href="#" data-bs-toggle="dropdown" aria-expanded="false">
-            <i class="bi bi-bell"></i>
-            <span class="badge bg-primary badge-number">0</span>
-          </a><!-- End Notification Icon -->
-
-          <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow notifications" style="">
-            <li class="dropdown-header">
-              You have 0 new notifications
-              <a href="#"><span class="badge rounded-pill bg-primary p-2 ms-2">View all</span></a>
-            </li>
-            <li>
-              <hr class="dropdown-divider">
-            </li>
-
-            <li class="notification-item">
-              <i class="bi bi-exclamation-circle text-warning"></i>
-              <div>
-                <h4></h4>
-                <p></p>
-                <p></p>
-              </div>
-            </li>
-
-            <li>
-              <hr class="dropdown-divider">
-            </li>
-            <li class="dropdown-footer">
-              <a href="#">Show all notifications</a>
-            </li>
-
-          </ul><!-- End Notification Dropdown Items -->
-
-        </li>
+		@include('layouts.partials.notification_center_shortcut')
 		
         <li class="nav-item dropdown pe-3">
 
@@ -237,6 +204,13 @@
 		
 
 	  <li class="fuel-nav-section" role="presentation">REPORTS</li>
+      @if(in_array($data->user_type ?? null, \App\Services\CollectiblesOverview::ROLES, true))
+      <li class="nav-item">
+        <a class="nav-link navbar_bg {{ $workspaceNavClass('collectibles') }}" href="{{ route('collectibles.index') }}" title="Collectibles Overview" @if($workspaceNavActive('collectibles')) aria-current="page" @endif>
+          <i class="bi bi-collection navbar_icon" aria-hidden="true"></i><span>Collectibles Overview</span>
+        </a>
+      </li>
+      @endif
 	  <li class="nav-item">
 		<a class="nav-link {{ $workspaceCashierOpen ? '' : 'collapsed' }} navbar_bg" data-bs-target="#reports-cashier-nav" data-bs-toggle="collapse" href="#" title="Cashier's Report" aria-expanded="{{ $workspaceCashierOpen ? 'true' : 'false' }}">
 	      <i class="bi bi-graph-up-arrow navbar_icon"></i><span>Cashier's Report</span><i class="bi bi-chevron-down ms-auto"></i>

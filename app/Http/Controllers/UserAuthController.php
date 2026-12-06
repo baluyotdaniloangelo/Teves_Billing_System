@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\User;
+use App\Services\LoginReminderPopupService;
 use Spatie\Activitylog\Models\Activity;
 use Hash;
 use Session;
@@ -44,6 +45,19 @@ class UserAuthController extends Controller
 				$request->session()->put('user_branch_access_type', $user->user_branch_access_type);
 				app(\App\Services\UserPresenceService::class)->touch($request);
 				app(\App\Services\UserActivityService::class)->record('Authentication', 'login');
+
+				$request->session()->forget('login_reminder_popup_categories');
+				$request->session()->forget(['login_reminder_popup_recurring_categories', 'login_reminder_popup_recurring_last_shown']);
+				$loginReminderService = app(LoginReminderPopupService::class);
+				$popupCategories = $loginReminderService->scheduleOnLogin($user);
+				$recurringCategories = $loginReminderService->recurringCategories($user);
+				$sessionStartedAt = now()->toIso8601String();
+				$request->session()->put('login_reminder_popup_recurring_categories', $recurringCategories);
+				$request->session()->put('login_reminder_popup_recurring_last_shown', array_fill_keys($recurringCategories, $sessionStartedAt));
+				if ($popupCategories) {
+					$request->session()->put('login_reminder_popup_categories', $popupCategories);
+					return redirect()->route('collectibles.index');
+				}
 
 				// Redirect based on user type
 				if ($user->user_type !== 'SUAdmin') {

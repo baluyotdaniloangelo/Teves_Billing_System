@@ -79,6 +79,14 @@
 
     </li>
 	 -->
+    <li class="nav-item" role="presentation">
+        <button class="nav-link rounded-3 py-3 fw-semibold shadow-sm"
+                id="fuel_expenses-tab" data-bs-toggle="tab" data-bs-target="#fuel_expenses"
+                type="button" role="tab" aria-controls="fuel_expenses" aria-selected="false">
+            <i class="bi bi-cash-stack me-2"></i>Expenses
+        </button>
+    </li>
+
     <!-- Cash -->
     <li class="nav-item" role="presentation">
 

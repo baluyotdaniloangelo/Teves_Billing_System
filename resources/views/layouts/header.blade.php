@@ -49,4 +49,5 @@
   ======================================================== -->
 
 @stack('page_styles')
+<link href="{{ asset('style/notification-center.css') }}?v={{ filemtime(public_path('style/notification-center.css')) }}" rel="stylesheet">
 @include('layouts.user_presence')

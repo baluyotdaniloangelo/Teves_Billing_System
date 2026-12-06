@@ -21,6 +21,10 @@ use App\Http\Controllers\CashiersReport_Dipstick_Inventory_Controller;
 use App\Http\Controllers\CashiersReportDipstickInventoryController;
 use App\Http\Controllers\CashiersReport_Payment_Controller;
 use App\Http\Controllers\CashDepositPageController;
+use App\Http\Controllers\CollectiblesOverviewController;
+use App\Http\Controllers\NotificationCenterController;
+use App\Http\Controllers\NotificationPopupSettingsController;
+use App\Http\Controllers\LoginReminderPopupController;
 use App\Http\Controllers\UserBranchAccessController;
 use App\Http\Controllers\SalesSummaryController;
 use App\Http\Controllers\EmailController;
@@ -151,7 +155,12 @@ Route::post('/update_reminder_post', [ReminderController::class,'update_reminder
 /*Confirm Delete Product*/
 Route::post('/delete_reminder_confirmed', [ReminderController::class, 'delete_reminder_confirmed'])->name('delete_reminder_confirmed')->middleware('isLoggedIn');
 
-Route::get('/notifications/reminders', [ReminderController::class, 'getTopReminders'])->name('getTopReminders')->middleware('isLoggedIn');
+Route::get('/notifications/reminders', [NotificationCenterController::class, 'feed'])->name('getTopReminders')->middleware('isLoggedIn');
+Route::get('/notifications', [NotificationCenterController::class, 'index'])->name('notifications.index')->middleware('isLoggedIn');
+Route::get('/notifications/popup-settings', [NotificationPopupSettingsController::class, 'edit'])->name('notifications.popup-settings')->middleware('isLoggedIn');
+Route::post('/notifications/popup-settings', [NotificationPopupSettingsController::class, 'update'])->name('notifications.popup-settings.update')->middleware('isLoggedIn');
+Route::get('/notifications/login-popup/check', [LoginReminderPopupController::class, 'check'])->name('notifications.login-popup.check')->middleware('isLoggedIn');
+Route::post('/notifications/reminders/{reminderId}/archive', [NotificationCenterController::class, 'archive'])->name('notifications.reminders.archive')->middleware('isLoggedIn');
 Route::post('/mark_as_read', [ReminderController::class, 'markAsRead'])->name('mark_as_read')->middleware('isLoggedIn');
 
 //Route::get('/notifications/reminders', [ReminderController::class, 'getTopReminders']);
@@ -186,6 +195,7 @@ Route::post('/reset-password', [EmailController::class, 'sendTemporaryPasswordto
 Route::get('/dashboard', [DashboardController::class,'dashboard'])->name('dashboard')->middleware('isLoggedIn');
 Route::post('/dashboard', [DashboardController::class,'dashboard'])->name('dashboard.filter')->middleware('isLoggedIn');
 Route::get('/sales_receivables_dashboard', [DashboardController::class, 'salesReceivables'])->name('sales_receivables_dashboard')->middleware('isLoggedIn');
+Route::get('/collectibles', [CollectiblesOverviewController::class, 'index'])->name('collectibles.index')->middleware('isLoggedIn');
 Route::post('/sales_receivables_dashboard', [DashboardController::class, 'salesReceivables'])->name('sales_receivables_dashboard.filter')->middleware('isLoggedIn');
 Route::get('/fuel_sales_volume_dashboard', [DashboardController::class, 'fuelSalesVolume'])->name('fuel_sales_volume_dashboard')->middleware('isLoggedIn');
 Route::post('/fuel_sales_volume_dashboard', [DashboardController::class, 'fuelSalesVolume'])->name('fuel_sales_volume_dashboard.filter')->middleware('isLoggedIn');
@@ -754,6 +764,13 @@ Route::post(
 
 
 use App\Http\Controllers\CashiersReport_LPG_Expenses_Controller;
+use App\Http\Controllers\CashiersReport_Fuel_Expenses_Controller;
+
+Route::post('/cashiers-report/fuel-expenses/list', [CashiersReport_Fuel_Expenses_Controller::class, 'get_fuel_expenses_list'])->name('GetFuelExpensesList')->middleware('isLoggedIn');
+Route::post('/cashiers-report/fuel-expenses/info', [CashiersReport_Fuel_Expenses_Controller::class, 'cashiers_report_fuel_expense_info'])->name('FuelExpenseInfo')->middleware('isLoggedIn');
+Route::post('/cashiers-report/fuel-expenses/save', [CashiersReport_Fuel_Expenses_Controller::class, 'save_fuel_expense'])->name('SaveFuelExpense')->middleware('isLoggedIn');
+Route::post('/cashiers-report/fuel-expenses/update', [CashiersReport_Fuel_Expenses_Controller::class, 'update_fuel_expense'])->name('UpdateFuelExpense')->middleware('isLoggedIn');
+Route::post('/cashiers-report/fuel-expenses/delete', [CashiersReport_Fuel_Expenses_Controller::class, 'delete_fuel_expense'])->name('DeleteFuelExpense')->middleware('isLoggedIn');
 
 Route::post('/cashiers-report/lpg-expenses/list', [
     CashiersReport_LPG_Expenses_Controller::class,

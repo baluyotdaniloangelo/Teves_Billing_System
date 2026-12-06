@@ -33,7 +33,7 @@ class Kernel extends ConsoleKernel
 			app(\App\Http\Controllers\EmailController::class)->sendUnbilledReport();
 		})->dailyAt('10:00');
 
-		// Daily rolling 30-day sales and collections report for SUAdmins.
+		// Daily rolling 30-day sales and collections report for configured recipients.
 		$schedule->call(function () {
 			app(\App\Http\Controllers\EmailController::class)->sendSalesCollectionsReport();
 		})->dailyAt('15:00')->timezone('Asia/Manila');
